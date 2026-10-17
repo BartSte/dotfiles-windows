@@ -54,16 +54,16 @@
 )
 
 (deflayer navigation_right
-    _    _    _    _    _  Home     PageDown  PageUp  End       pp
+    _    _    _    _    _  Home     PageDown  PageUp  End       KeyPlayPause
     lmet lalt lsft lctl _  KeyLeft  KeyDown   KeyUp   KeyRight  _
-    _    _    _    _    _  _        _         _       _         prev next
+    _    _    _    _    _  _        _         _       _         KeyPreviousSong KeyNextSong
          _ _ bspc  _    _
 )
 
 (deflayer navigation_left
-    _  7  2  _  _  _  _    _    _    _
-    6  _  3  1  _  _  rctl rsft ralt rmet
-    _  5  4  _  _  _  _    _    _    _    _
+    _  @m7  @m2  _  _  _  _    _    _    _
+    @m6  _  @m3  @m1  _  _  rctl rsft ralt rmet
+    _  @m5  @m4  _  _  _  _    _    _    _    _
          _ _ _ _ _
 )
 
