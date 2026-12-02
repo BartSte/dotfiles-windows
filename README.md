@@ -1,156 +1,273 @@
 # BartSte dotfiles
 
-Each dotfiles repository tracks this README. Their bare Git checkouts share the home directory.
-
-These repositories put configuration files in the home directory:
+These repositories share the home directory as their Git worktree.
+The base repository owns this README. Each file path must have one repository owner.
 
 | Repository | Purpose |
-| --- | --- |
-| `dotfiles` | Base files, Neovim configuration, and Linux and Windows initialization scripts |
-| `dotfiles-linux` | Linux configuration for the shell, Git, mail, calendars, Codex, and other tools |
+| ---------- | ------- |
+| `dotfiles` | Neovim configuration and initialization scripts |
+| `dotfiles-linux` | Shell, tmux, Git, mail, calendars, Codex, and command-line tools |
 | `dotfiles-arch` | Arch packages, Sway, Waybar, DNS, firewall, and systemd units |
-| `dotfiles-pi` | Raspberry Pi packages, services, network setup, and application setup |
-| `dotfiles-windows` | Windows and PowerShell setup |
-| `dotfiles-secret` | Optional private configuration, including Codex and qutebrowser files |
-
-The Linux initializer checks out the selected repositories into `$HOME` from separate bare Git repositories.
-It installs the base and Linux layers, then selects the Arch or Raspberry Pi layer.
-It also tries to check out `dotfiles-secret` when access is available.
-
-The private `dotfiles-hermes` workspace is separate from `dotfiles-secret`.
-The Raspberry Pi setup runs `~/dotfiles-hermes/main` when that workspace exists.
+| `dotfiles-pi` | Raspberry Pi packages, network, services, and applications |
+| `dotfiles-windows` | Windows and PowerShell configuration |
+| `dotfiles-secret` | Optional private configuration |
 
 ## Linux installation
 
-Run the initializer on Arch Linux or a Raspberry Pi:
+The initializer installs the base and Linux repositories as bare Git repositories.
+On Arch Linux and Raspberry Pi, it also installs the platform repository.
+The initializer also attempts to install the optional private repository.
+It can overwrite existing configuration files in the home directory.
+
+Run the initializer:
 
 ```bash
 curl -fsSLo /tmp/dotfiles-initialize https://raw.githubusercontent.com/BartSte/dotfiles/master/dotfiles/initialize
 bash /tmp/dotfiles-initialize
 ```
 
-The initializer can replace tracked files in your home directory.
-It creates `~/.dotfiles_config.sh` when that file does not exist.
-Set the values that you use before you run the setup scripts:
+Edit `~/.dotfiles_config.sh` before setup:
 
-```bash
-export BWEMAIL=
-export MICROSOFT_ACCOUNT=
-```
+| Variable | Value |
+| -------- | ----- |
+| `BWEMAIL` | Email address for the Bitwarden account |
+| `MICROSOFT_ACCOUNT` | Bitwarden item for the NeoMutt account |
 
-Run the common setup, then the setup for your machine:
+Run the common setup:
 
 ```bash
 ~/dotfiles-linux/main
-~/dotfiles-arch/main    # Arch Linux
-# or
-~/dotfiles-pi/main      # Raspberry Pi
 ```
 
-Run `~/dotfiles-linux/auth` for interactive login and pairing steps.
-The `main` scripts run module setup and can install packages or request input.
-The `auth` scripts handle services such as Bitwarden, Git, calendars, and Dropbox.
+On Arch Linux, run its setup:
+
+```bash
+~/dotfiles-arch/main
+```
+
+On a Raspberry Pi, run its setup:
+
+```bash
+~/dotfiles-pi/main
+```
+
+Run the interactive authentication steps for Bitwarden, Git, calendars, and Files:
+
+```bash
+~/dotfiles-linux/auth
+```
+
+Start a new Zsh session after setup.
+The `main` scripts install and configure modules. The `auth` scripts handle interactive authentication.
+Keep passwords and API tokens outside Git.
+
+### WSL
+
+The Linux setup installs WSL integration and enables systemd through `/etc/wsl.conf`.
+After the first setup, restart WSL from PowerShell:
+
+```powershell
+wsl --shutdown
+```
+
+Use `wuv` and `wpy` for Windows Python environments from WSL.
+Work Python projects use the Windows environment associated with the original repository.
 
 ## Windows installation
 
-The Windows initializer is in the base repository at `dotfiles/initialize.ps1`.
-Run it in PowerShell:
+Run the Windows initializer in PowerShell:
 
 ```powershell
 Set-ExecutionPolicy Bypass -Scope Process -Force
 iex ((New-Object System.Net.WebClient).DownloadString('https://raw.githubusercontent.com/BartSte/dotfiles/master/dotfiles/initialize.ps1'))
 ```
 
-If the initializer did not create `$HOME/dotfiles-config.ps1`, copy the template:
+The initializer installs Scoop, Git, and the base and Windows repositories.
+It also attempts to install the private repository.
+
+If `$HOME/dotfiles-config.ps1` does not exist, copy the template:
 
 ```powershell
 Copy-Item "$HOME/dotfiles-windows/default_config.ps1" "$HOME/dotfiles-config.ps1"
 ```
 
-Edit the values in `$HOME/dotfiles-config.ps1`, then run:
+Edit `$HOME/dotfiles-config.ps1`.
+Then run the Windows setup:
 
 ```powershell
 & "$HOME/dotfiles-windows/main.ps1"
 ```
 
-The Windows setup uses the base and Windows repositories.
-It needs `$HOME/dotfiles-config.ps1` before `main.ps1` runs.
+## Projects and worktrees
 
-## Repository contents
+Store repositories under `~/code/work` or `~/code/personal`, with an optional language directory.
+New worktrees use `worktrees/<repository>/<branch>` beside the original repository.
+Branch directory names replace `/` with `-`. PR directories use `pr-<number>`.
 
-### Base: `dotfiles`
+| Original repository | Worktree for `feature/task` |
+| ------------------- | --------------------------- |
+| `~/code/work/python/repo` | `~/code/work/python/worktrees/repo/feature-task` |
+| `~/code/personal/repo` | `~/code/personal/worktrees/repo/feature-task` |
 
-`dotfiles/nvim` contains the Neovim configuration.
-Its Lua configuration uses `lua/before`, `lua/config`, `lua/helpers`, `lua/plugins`, and `lua/after`.
-The `vim` and `queries` directories contain Vim configuration and Tree-sitter queries.
-The base repository also contains qutebrowser files and the two initialization scripts.
+Repositories outside these categories use `~/code/worktrees/<repository>/<branch>`.
+The commands reuse an existing worktree for the requested branch.
 
-### Linux: `dotfiles-linux`
+### tmux
 
-This layer contains Zsh, tmux, Git, NeoMutt, isync, vdirsyncer, khal, khalorg, khard, Codex, and command-line scripts.
-Mail configuration is under `dotfiles-linux/mutt`.
-Calendar configuration is under `dotfiles-linux/vdirsyncer`, `khal`, and `khalorg`.
-The `MICROSOFT_ACCOUNT` value selects the NeoMutt account.
-The configuration reads credentials with `bw-cli-get` or `rbw`.
+The tmux prefix is `Ctrl-t`. Press the prefix, then the shortcut key.
 
-### Arch: `dotfiles-arch`
+| Shortcut | Action |
+| -------- | ------ |
+| `f` | Select a repository or worktree |
+| `b` | Select a local or remote branch |
+| `a` | Select an active Codex pane |
+| `H` | Open the Pi session through SSH alias `pi` |
+| `D` | Remove the current managed worktree and its tmux sessions |
 
-This layer contains package lists and setup for Sway, Waybar, DNS, firewall rules, qutebrowser, and systemd units.
-The `dropboxsync.timer` unit belongs to this layer.
+The repository picker reads `~/.config/tmux-session/dirs`.
+Project sessions contain `nvim`, `shell`, and `codex` windows.
+Worktree removal protects the main checkout and refuses local changes.
 
-### Raspberry Pi: `dotfiles-pi`
+Use the same tools from a shell:
 
-This layer contains apt, network, Tailscale, UFW, pipx, and systemd setup.
-It also contains setup modules for Summit, Hermes, and the grocery agent.
-The Hermes module runs the separate private workspace when that workspace exists.
+```bash
+tsp                             # Pick a repository or worktree
+tsp-branches                    # Pick a branch in the current repository
+tsp-wt feature/task             # Open or create a branch worktree
+tsp-wt --remote origin feature/task
+tsp-pr OWNER/REPO 42 main feature/task
+```
 
-### Windows: `dotfiles-windows`
+`tsp-wt` accepts an optional project directory after the branch name.
+New branches start at the current HEAD unless a matching remote branch exists.
+Fetch remote branches before selection.
+`tsp-pr` uses `gh` to open a PR worktree.
 
-`main.ps1` configures PowerShell, dependencies, Windows settings, Git, Neovim, Alacritty, KMonad, Caps Lock, and qutebrowser.
-Its `default_config.ps1` is a template for the local `dotfiles-config.ps1` file.
+### Project configuration
 
-### Private configuration
+The Zsh loader reads `dotfiles-linux/zsh/projectrc/mappings.conf` at shell startup.
+It selects snippets from `projectrc.d` for the original repository and current subdirectory.
+Linked worktrees use the same project configuration.
 
-`dotfiles-secret` holds versioned private configuration, including Codex configuration and qutebrowser URLs.
-Keep passwords and API tokens in a credential store such as `rbw`.
-Do not commit them to the dotfiles repositories.
+The Zsh `codex` wrapper selects `~/.codex-personal` for repositories under `~/code/personal`.
+Other repositories use `~/.codex`. An explicit `CODEX_HOME` takes precedence.
+The selection also applies to linked worktrees.
+The tmux status bar shows the selected Codex configuration.
 
-## Dropbox files
+Store user-owned Codex skills under `~/dotfiles-linux/codex/skills/<skill-name>`.
+After a skill change, run `~/dotfiles-linux/codex/main` to install its symlink.
+Project-specific, plugin-managed, and system skills retain their existing locations.
 
-`~/dropbox/org` contains personal Org notes and their archives.
-`~/dropbox/generated` contains files that scheduled jobs replace.
-Do not edit the files in `generated` as personal notes.
+## Calendar setup
 
-| Files in `~/dropbox/generated` | Publisher on the Raspberry Pi |
-| --- | --- |
-| `outlook_personal.org`, `outlook_work.org` | `calsync.timer` runs `dotfiles-linux/bin/mycalsync` |
-| `activities.org` | `garmin-activities.timer` runs Summit |
-| `personal_records.org` | `garmin-update.timer` runs Summit |
-| `training-schedule.org`, `recent-training.csv` | The Hermes training schedule publisher |
+The laptop and Raspberry Pi each synchronize Outlook through their own DavMail, vdirsyncer, khal, and Khalorg installation.
+Neovim uses `nvim-khalorg` for explicit event creation and edits.
+The Pi serves generated Org agendas to Orgzly Revived through read-only WebDAV over Tailscale HTTPS.
 
-The Pi service definitions live in `dotfiles-pi/systemd/user`.
-The Pi publishes generated files to Dropbox.
-Its `dropboxpull.timer` copies remote files to `~/dropbox`.
-That pull excludes `activities.org` and `personal_records.org` because Summit writes them locally.
+### Local synchronization
 
-On Arch Linux, `dropboxsync.timer` runs `rclone bisync` between Dropbox and `~/dropbox`.
-It syncs both `org` and `generated`.
-The Dropbox remote is named `dropbox` in the rclone configuration.
+`mycalsync` synchronizes `outlook_work` and `outlook_personal` and exports agendas from today through the next 365 days.
+`calsync.timer` runs five minutes after each completed cycle.
+Calendar storage is under `~/.local/share/calendar/`.
+Generated agendas are under `~/.local/share/khalorg/agendas/`.
+Scheduled jobs export calendar views without importing Org files.
 
-## Bare Git repositories
+If the credential vault is locked, run `rbw unlock` in a terminal before synchronization.
+Run or inspect a cycle with:
 
-`dotfiles-linux/zsh/git.zsh` defines these commands:
+```sh
+mycalsync --verbose
+systemctl --user status calsync.service calsync.timer
+journalctl --user -u calsync.service --since today
+```
+
+### Neovim editing
+
+Use the Orgmode export menu, `<leader>oe`:
+
+| Action | Result |
+| ------ | ------ |
+| `n` | Create the selected calendar event |
+| `e` | Edit its properties |
+| `E` | Edit its properties and dates |
+| `L` | List the calendar in an editable buffer |
+| `C` | Choose a calendar to list |
+
+The personal and work capture templates save local files under `~/.local/share/khalorg/inbox/`.
+Save a new capture. Run `n`. Save again to retain its UID.
+For an existing event, use `L` or `C` to open an editable view.
+Save a local copy before you edit the event:
+
+```vim
+:saveas ~/.local/share/khalorg/inbox/outlook_work.org
+```
+
+If the inbox file contains unfinished work, choose another filename.
+Retain the event UID.
+Keep unfinished edits in the inbox, separate from the generated agendas.
+Use Outlook to delete events.
+
+After a successful edit, Neovim runs `mycalsync` to upload and refresh.
+If the upload fails, retry `mycalsync` rather than creating the event again.
+
+See the [local calendar guide](https://github.com/BartSte/dotfiles-linux/blob/master/dotfiles-linux/docs/calendars.md)
+for configuration and troubleshooting.
+
+### Orgzly Revived on Android
+
+Enable Tailscale on the phone.
+Add the Pi's HTTPS WebDAV endpoint as an Orgzly Revived repository with its dedicated username and password.
+Download both calendar notebooks.
+Enable the available options under Settings, Sync, Auto-sync.
+Phone access is read-only. Downloaded notebooks remain available offline.
+
+See the [Pi WebDAV setup](https://github.com/BartSte/dotfiles-pi/blob/main/dotfiles-pi/calendar-webdav/README.md)
+for server setup, credentials, and Android configuration.
+
+## Shared Files
+
+`~/Files` contains working documents, notes, and project files.
+Neovim uses `~/Files/Notes` for personal Org notes and captures.
+Calendar agendas stay in the local Khalorg data directory.
+
+On Zbook, FreeFileSync synchronizes this folder through SFTP over Tailscale.
+The timer runs every five minutes. The active Zbook profile propagates deletions and preserves versioned copies.
+Conflicts need manual review. Android needs the matching deletion setting on its active Files pair.
+Use `ftpu-files sync`, `ftpu-files preview`, and `ftpu-files status`.
+
+`sync` and scheduled jobs run without a desktop window. `preview` opens an interactive comparison.
+New profiles leave deletion propagation off. Enable it explicitly with `ftpu-files deletions on`.
+Deleted and overwritten copies go to `~/.local/state/ftpu-files/versions`, outside the synchronized folder.
+`ftpu-files deletions off` stops future deletion propagation. It does not restore files already deleted.
+
+Before resuming Android's Files pair, enable **Sync deletions** there or keep that pair paused.
+A pair with deletions disabled can restore files deleted elsewhere.
+Keep `*.ffs_db`, `*.ffs_lock`, and `*.ffs_tmp` excluded on Android.
+Camera and WhatsApp backup settings remain separate.
+Keep an independent backup and test recovery before enabling deletion propagation on another device.
+See the [Files guide](https://github.com/BartSte/dotfiles-linux/blob/master/dotfiles-linux/docs/ftpu-files.md) for setup and recovery.
+
+On the Pi, the `ftpu-files-view.service` provides a live view of the drive at `~/Files`.
+Komeco uses `Files/Projects/Komeco/Transcription` through SFTP.
+Encrypted assistant recovery archives live under `HekkieBackups/Recovery` on the drive.
+Previous local cloud files are preserved under `Archive/Migrations/PreviousCloud`.
+
+## Dotfiles commands
+
+The Zsh configuration defines these Git commands for the bare repositories:
 
 | Repository | Git command | Status command |
-| --- | --- | --- |
+| ---------- | ----------- | -------------- |
 | Base | `base` | `bases` |
 | Linux | `lin` | `lins` |
 | Arch | `linarch` | `linarchs` |
 | Raspberry Pi | `linpi` | `linpis` |
 | Private configuration | `secret` | `secrets` |
 
-`dot` runs a Git command across the available repositories.
-`dots` shows their status.
-`dotc` commits changes in the available repositories, and `dotu` commits, pulls, and pushes them.
-`dotc` stages the layer directories, but it does not stage this root README.
-Stage this README separately in each repository that must receive the update.
+`dot` runs a Git command across the installed repositories. `dots` shows their status.
+`dotc "message"` stages and commits the layer directories.
+`dotu` commits, pulls, and pushes changes across the installed repositories.
+Stage this README separately with `base add README.md`.
+The Linux, Arch, Pi, and private repositories each own a README inside their layer directory.
+
+_Codex (AI) for Bart._
