@@ -13,21 +13,49 @@ ${function:vcvarsall} = { & "C:\Program Files (x86)\Microsoft Visual Studio\2022
 # Git dotfiles
 ${function:base} = { git.exe --git-dir="$env:USERPROFILE\dotfiles.git\" --work-tree=$env:USERPROFILE @args }
 ${function:bases} = { base status -s --untracked-files=no}
-${function:basec} = { Write-Host 'Base:'; base add $Env:USERPROFILE/dotfiles; bases; base commit --untracked-files=no -a -m "Automatic update";}
+${function:basec} = { Invoke-DotfilesCommit base Base dotfiles }
 
 ${function:win} = { git.exe --git-dir="$env:USERPROFILE\dotfiles-windows.git\" --work-tree=$env:USERPROFILE @args }
 ${function:wins} = { win status -s --untracked-files=no }
-${function:winc} = { Write-Host 'Win:'; win add $Env:USERPROFILE/dotfiles-windows; wins; win commit --untracked-files=no -a -m "Automatic update";}
+${function:winc} = { Invoke-DotfilesCommit win Win dotfiles-windows }
 
 ${function:secret} = { git.exe --git-dir="$env:USERPROFILE\dotfiles-secret.git\" --work-tree=$env:USERPROFILE @args }
 ${function:secrets} = { secret status -s --untracked-files=no }
-${function:secretc} = { Write-Host 'Secret:'; secret add $Env:USERPROFILE/dotfiles-secret; secrets; secret commit --untracked-files=no -a -m "Automatic update";}
+${function:secretc} = { Invoke-DotfilesCommit secret Secret dotfiles-secret }
 
 ${function:dot} = { base @args; win @args; secret @args;}
 ${function:dots} = { Write-Host 'Base:'; bases; Write-Host 'Win:'; wins; Write-Host 'Secret:'; secrets }
 ${function:dotc} = { basec; winc; secretc}
 ${function:dotp} = { dot push}
-${function:dotu} = { dotc; dot pull; dotp }
+
+function Invoke-DotfilesCommit($Repository, $Label, $Directory) {
+    Write-Host "${Label}:"
+    $mergeHead = Join-Path $env:USERPROFILE "$Directory.git\MERGE_HEAD"
+    if (Test-Path -LiteralPath $mergeHead) {
+        throw "$Label has an unfinished merge. Resolve or abort it before running dotu."
+    }
+
+    & $Repository add -- (Join-Path $env:USERPROFILE $Directory)
+    if ($LASTEXITCODE -ne 0) { throw "$Label add failed." }
+
+    $status = & $Repository status --short --untracked-files=no
+    if ($LASTEXITCODE -ne 0) { throw "$Label status failed." }
+    if ($status) {
+        $status
+        & $Repository commit --untracked-files=no -a -m "Automatic update"
+        if ($LASTEXITCODE -ne 0) { throw "$Label commit failed." }
+    }
+}
+
+${function:dotu} = {
+    dotc
+    foreach ($action in 'pull', 'push') {
+        foreach ($repository in 'base', 'win', 'secret') {
+            & $repository $action
+            if ($LASTEXITCODE -ne 0) { throw "$repository $action failed." }
+        }
+    }
+}
 
 # Cli
 ${function:dl} = {Remove-ItemSafely @args}
